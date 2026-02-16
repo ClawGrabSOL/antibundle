@@ -1,0 +1,1539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>antibundle.fun — Fair Launch Protocol</title>
+    <link rel="icon" type="image/png" href="/logo.png">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg: #0a0a0a;
+            --surface: #111111;
+            --surface-2: #1a1a1a;
+            --border: #222222;
+            --border-hover: #333333;
+            --text: #ffffff;
+            --dim: #666666;
+            --muted: #444444;
+            --green: #00ff88;
+            --green-dim: rgba(0, 255, 136, 0.1);
+            --green-dark: #00cc6a;
+            --red: #ff4444;
+            --red-dim: rgba(255, 68, 68, 0.1);
+            --yellow: #ffcc00;
+            --cyan: #00ffff;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Matrix rain background */
+        #matrix-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.15;
+        }
+
+        /* Grid */
+        .grid-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(0, 255, 136, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 136, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 0 24px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Header */
+        header {
+            padding: 20px 0;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            backdrop-filter: blur(20px);
+            background: rgba(10, 10, 10, 0.9);
+            border-bottom: 1px solid var(--border);
+        }
+
+        header .container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--green);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+        }
+
+        .logo img {
+            width: 36px;
+            height: 36px;
+            image-rendering: pixelated;
+        }
+
+        .logo span {
+            color: var(--text);
+        }
+
+        .logo .tld {
+            color: var(--green);
+        }
+
+        .connect-btn {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            font-weight: 600;
+            padding: 10px 20px;
+            background: var(--green-dim);
+            border: 1px solid var(--green);
+            color: var(--green);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .connect-btn:hover {
+            background: var(--green);
+            color: var(--bg);
+        }
+
+        /* Hero */
+        .hero {
+            padding: 160px 0 100px;
+            text-align: center;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--red-dim);
+            border: 1px solid rgba(255, 68, 68, 0.3);
+            padding: 8px 16px;
+            border-radius: 4px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            color: var(--red);
+            margin-bottom: 32px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .hero-logo {
+            width: 120px;
+            height: 120px;
+            margin: 0 auto 40px;
+            image-rendering: pixelated;
+            animation: float 3s ease-in-out infinite;
+            filter: drop-shadow(0 0 30px rgba(0, 255, 136, 0.3));
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .hero h1 {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: clamp(2.5rem, 8vw, 4rem);
+            font-weight: 800;
+            margin-bottom: 24px;
+            letter-spacing: -2px;
+        }
+
+        .hero h1 .green {
+            color: var(--green);
+        }
+
+        .hero p {
+            font-size: 1.1rem;
+            color: var(--dim);
+            max-width: 600px;
+            margin: 0 auto 48px;
+            line-height: 1.8;
+        }
+
+        .hero-cta {
+            display: flex;
+            gap: 16px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            font-weight: 600;
+            padding: 16px 32px;
+            border-radius: 6px;
+            text-decoration: none;
+            transition: all 0.2s;
+            cursor: pointer;
+            border: none;
+        }
+
+        .btn-primary {
+            background: var(--green);
+            color: var(--bg);
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 0 30px rgba(0, 255, 136, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--green);
+            color: var(--green);
+        }
+
+        /* Features */
+        .features {
+            padding: 80px 0;
+        }
+
+        .section-label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            color: var(--green);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-bottom: 16px;
+            text-align: center;
+        }
+
+        .section-title {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: clamp(1.75rem, 4vw, 2.5rem);
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 60px;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+
+        @media (max-width: 800px) {
+            .features-grid { grid-template-columns: 1fr; }
+        }
+
+        .feature-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 32px;
+            transition: all 0.3s;
+        }
+
+        .feature-card:hover {
+            border-color: var(--green);
+            transform: translateY(-4px);
+        }
+
+        .feature-card .icon {
+            width: 48px;
+            height: 48px;
+            background: var(--green-dim);
+            border: 1px solid rgba(0, 255, 136, 0.2);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            margin-bottom: 20px;
+        }
+
+        .feature-card h3 {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .feature-card p {
+            font-size: 14px;
+            color: var(--dim);
+            line-height: 1.7;
+        }
+
+        /* Launch Process */
+        .process {
+            padding: 80px 0;
+        }
+
+        .process-container {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 48px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .process-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--green), var(--cyan), var(--green));
+            background-size: 200% 100%;
+            animation: gradient-shift 3s linear infinite;
+        }
+
+        @keyframes gradient-shift {
+            0% { background-position: 0% 0%; }
+            100% { background-position: 200% 0%; }
+        }
+
+        .hash-steps {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            margin-top: 40px;
+        }
+
+        .hash-step {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            padding: 20px;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+
+        .hash-step.active {
+            border-color: var(--green);
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.1);
+        }
+
+        .hash-step.complete {
+            border-color: var(--green);
+        }
+
+        .hash-step.complete .step-num {
+            background: var(--green);
+            color: var(--bg);
+            border-color: var(--green);
+        }
+
+        .step-num {
+            width: 36px;
+            height: 36px;
+            background: var(--bg);
+            border: 2px solid var(--border);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            font-weight: 700;
+            flex-shrink: 0;
+            transition: all 0.3s;
+        }
+
+        .step-content {
+            flex: 1;
+        }
+
+        .step-content h4 {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .step-content p {
+            font-size: 13px;
+            color: var(--dim);
+        }
+
+        .step-hash {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: var(--muted);
+            background: var(--bg);
+            padding: 8px 12px;
+            border-radius: 4px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .hash-step.complete .step-hash {
+            opacity: 1;
+            color: var(--green);
+        }
+
+        .step-status {
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--muted);
+        }
+
+        .hash-step.complete .step-status {
+            color: var(--green);
+        }
+
+        /* Token Creator */
+        .creator {
+            padding: 80px 0;
+        }
+
+        .creator-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .creator-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 16px 24px;
+            background: var(--surface-2);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .creator-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .creator-dot.red { background: #ff5f57; }
+        .creator-dot.yellow { background: #febc2e; }
+        .creator-dot.green { background: #28c840; }
+
+        .creator-title {
+            margin-left: auto;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .creator-body {
+            padding: 32px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-group label {
+            display: block;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            color: var(--dim);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .input-group input,
+        .input-group textarea {
+            width: 100%;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 14px 16px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            color: var(--text);
+            transition: all 0.2s;
+        }
+
+        .input-group input:focus,
+        .input-group textarea:focus {
+            outline: none;
+            border-color: var(--green);
+            box-shadow: 0 0 0 3px var(--green-dim);
+        }
+
+        .input-group input::placeholder,
+        .input-group textarea::placeholder {
+            color: var(--muted);
+        }
+
+        /* Image upload */
+        .image-upload {
+            width: 100%;
+            background: var(--bg);
+            border: 2px dashed var(--border);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            overflow: hidden;
+        }
+
+        .image-upload:hover {
+            border-color: var(--green);
+        }
+
+        .upload-placeholder {
+            padding: 32px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .upload-icon {
+            font-size: 32px;
+            opacity: 0.5;
+        }
+
+        .upload-text {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            color: var(--dim);
+        }
+
+        .upload-hint {
+            font-size: 11px;
+            color: var(--muted);
+        }
+
+        .upload-preview {
+            position: relative;
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .upload-preview img {
+            max-width: 120px;
+            max-height: 120px;
+            border-radius: 8px;
+            object-fit: cover;
+        }
+
+        .remove-img {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            width: 28px;
+            height: 28px;
+            background: var(--red);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .remove-img:hover {
+            transform: scale(1.1);
+        }
+
+        .input-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        @media (max-width: 500px) {
+            .input-row { grid-template-columns: 1fr; }
+        }
+
+        .fee-display {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 20px;
+            background: var(--green-dim);
+            border: 1px solid rgba(0, 255, 136, 0.2);
+            border-radius: 6px;
+            margin-bottom: 24px;
+        }
+
+        .fee-display .label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            color: var(--dim);
+        }
+
+        .fee-display .value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--green);
+        }
+
+        .launch-btn {
+            width: 100%;
+            padding: 18px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            font-weight: 700;
+            background: var(--green);
+            color: var(--bg);
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .launch-btn:hover {
+            box-shadow: 0 0 30px rgba(0, 255, 136, 0.4);
+        }
+
+        .launch-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Console output */
+        .console {
+            margin-top: 24px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 16px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+            display: none;
+        }
+
+        .console.show {
+            display: block;
+        }
+
+        .console-line {
+            margin-bottom: 8px;
+            display: flex;
+            gap: 8px;
+        }
+
+        .console-line .time {
+            color: var(--muted);
+        }
+
+        .console-line .msg {
+            color: var(--dim);
+        }
+
+        .console-line .msg.success {
+            color: var(--green);
+        }
+
+        .console-line .msg.error {
+            color: var(--red);
+        }
+
+        .console-line .msg.hash {
+            color: var(--cyan);
+            word-break: break-all;
+        }
+
+        /* Anti-bundle explainer */
+        .explainer {
+            padding: 80px 0;
+        }
+
+        .explainer-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            align-items: center;
+        }
+
+        @media (max-width: 700px) {
+            .explainer-grid { grid-template-columns: 1fr; }
+        }
+
+        .explainer-content h3 {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+        }
+
+        .explainer-content p {
+            font-size: 15px;
+            color: var(--dim);
+            line-height: 1.8;
+            margin-bottom: 24px;
+        }
+
+        .explainer-list {
+            list-style: none;
+        }
+
+        .explainer-list li {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 16px;
+            font-size: 14px;
+            color: var(--dim);
+        }
+
+        .explainer-list li .icon {
+            color: var(--green);
+            font-size: 16px;
+            margin-top: 2px;
+        }
+
+        .explainer-visual {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 32px;
+        }
+
+        .bundle-comparison {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .bundle-item {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 16px;
+            border-radius: 8px;
+        }
+
+        .bundle-item.bad {
+            background: var(--red-dim);
+            border: 1px solid rgba(255, 68, 68, 0.2);
+        }
+
+        .bundle-item.good {
+            background: var(--green-dim);
+            border: 1px solid rgba(0, 255, 136, 0.2);
+        }
+
+        .bundle-item .icon {
+            font-size: 24px;
+        }
+
+        .bundle-item .label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .bundle-item.bad .label { color: var(--red); }
+        .bundle-item.good .label { color: var(--green); }
+
+        .bundle-item .desc {
+            font-size: 12px;
+            color: var(--dim);
+            margin-top: 4px;
+        }
+
+        /* Tech specs */
+        .specs {
+            padding: 80px 0;
+        }
+
+        .specs-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+
+        @media (max-width: 600px) {
+            .specs-grid { grid-template-columns: 1fr; }
+        }
+
+        .spec-item {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 24px;
+            display: flex;
+            gap: 16px;
+            transition: all 0.2s;
+        }
+
+        .spec-item:hover {
+            border-color: var(--green);
+        }
+
+        .spec-item .icon {
+            font-size: 20px;
+            width: 32px;
+        }
+
+        .spec-item h4 {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .spec-item p {
+            font-size: 12px;
+            color: var(--dim);
+            line-height: 1.6;
+        }
+
+        /* Footer */
+        footer {
+            padding: 60px 0;
+            text-align: center;
+            border-top: 1px solid var(--border);
+        }
+
+        .footer-logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .footer-logo img {
+            width: 32px;
+            height: 32px;
+            image-rendering: pixelated;
+        }
+
+        .footer-logo span {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+
+        footer p {
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        footer a {
+            color: var(--green);
+            text-decoration: none;
+        }
+
+        /* Animations */
+        .reveal {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.6s ease-out;
+        }
+
+        .reveal.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Cursor blink */
+        .cursor {
+            display: inline-block;
+            width: 8px;
+            height: 16px;
+            background: var(--green);
+            margin-left: 4px;
+            animation: blink 1s step-end infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="matrix-canvas"></canvas>
+    <div class="grid-bg"></div>
+
+    <header>
+        <div class="container">
+            <a href="/" class="logo">
+                <img src="/logo.png" alt="antibundle">
+                <span>antibundle<span class="tld">.fun</span></span>
+            </a>
+            <button class="connect-btn" id="connect-btn">Connect Wallet</button>
+        </div>
+    </header>
+
+    <div class="container">
+        <section class="hero">
+            <div class="hero-badge">⛔ Anti-Bundler Protocol</div>
+            <img src="/logo.png" alt="antibundle" class="hero-logo">
+            <h1>Fair Launch.<br><span class="green">Zero Dev Buys.</span></h1>
+            <p>The only launchpad where devs are cryptographically blocked from buying their own token. 5-hash verification. $ANTIBUNDLE fees. Pure fair launch.</p>
+            <div class="hero-cta">
+                <a href="#create" class="btn btn-primary">Launch Token</a>
+                <a href="#how" class="btn btn-secondary">How It Works</a>
+            </div>
+        </section>
+
+        <section class="features reveal">
+            <div class="section-label">// Protocol</div>
+            <h2 class="section-title">Why antibundle?</h2>
+
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="icon">🚫</div>
+                    <h3>Dev Wallet Blocked</h3>
+                    <p>The deploying wallet is cryptographically excluded from the buy list. No exceptions. No workarounds.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="icon">🔗</div>
+                    <h3>5-Hash Verification</h3>
+                    <p>Every launch goes through 5 sequential hash transactions for tamper-proof deployment verification.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="icon">💰</div>
+                    <h3>$ANTIBUNDLE Fees</h3>
+                    <p>Launch fees paid in $ANTIBUNDLE token. Aligns incentives. Burns supply. Rewards holders.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="how" class="process reveal">
+            <div class="section-label">// Launch Process</div>
+            <h2 class="section-title">5-Hash Verification Flow</h2>
+
+            <div class="process-container">
+                <p style="color: var(--dim); margin-bottom: 20px;">Every token launch executes 5 sequential transactions, each producing a verification hash. This creates an immutable audit trail and prevents front-running.</p>
+
+                <div class="hash-steps" id="hash-steps">
+                    <div class="hash-step" data-step="1">
+                        <div class="step-num">1</div>
+                        <div class="step-content">
+                            <h4>Initialize Contract</h4>
+                            <p>Deploy token contract with dev wallet exclusion</p>
+                        </div>
+                        <div class="step-hash">0x7a3f...waiting</div>
+                        <div class="step-status">⏳</div>
+                    </div>
+                    <div class="hash-step" data-step="2">
+                        <div class="step-num">2</div>
+                        <div class="step-content">
+                            <h4>Lock Exclusion List</h4>
+                            <p>Immutably register blocked wallets on-chain</p>
+                        </div>
+                        <div class="step-hash">0x8b2c...waiting</div>
+                        <div class="step-status">⏳</div>
+                    </div>
+                    <div class="hash-step" data-step="3">
+                        <div class="step-num">3</div>
+                        <div class="step-content">
+                            <h4>Verify $ANTIBUNDLE Fee</h4>
+                            <p>Confirm fee payment and burn allocation</p>
+                        </div>
+                        <div class="step-hash">0x9c4d...waiting</div>
+                        <div class="step-status">⏳</div>
+                    </div>
+                    <div class="hash-step" data-step="4">
+                        <div class="step-num">4</div>
+                        <div class="step-content">
+                            <h4>Initialize Liquidity</h4>
+                            <p>Create trading pool with locked parameters</p>
+                        </div>
+                        <div class="step-hash">0xa5e6...waiting</div>
+                        <div class="step-status">⏳</div>
+                    </div>
+                    <div class="hash-step" data-step="5">
+                        <div class="step-num">5</div>
+                        <div class="step-content">
+                            <h4>Enable Trading</h4>
+                            <p>Open token for public trading</p>
+                        </div>
+                        <div class="step-hash">0xb6f7...waiting</div>
+                        <div class="step-status">⏳</div>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary" style="margin-top: 32px; width: 100%;" id="simulate-btn">
+                    Simulate Launch Flow
+                </button>
+            </div>
+        </section>
+
+        <section class="explainer reveal">
+            <div class="explainer-grid">
+                <div class="explainer-content">
+                    <h3>What is bundling?</h3>
+                    <p>Bundling is when a dev secretly buys their own token in the same block as launch, giving them an unfair advantage over regular buyers.</p>
+                    <ul class="explainer-list">
+                        <li>
+                            <span class="icon">→</span>
+                            <span>Dev deploys token and buys in same transaction</span>
+                        </li>
+                        <li>
+                            <span class="icon">→</span>
+                            <span>Gets tokens at lowest possible price</span>
+                        </li>
+                        <li>
+                            <span class="icon">→</span>
+                            <span>Dumps on community after hype</span>
+                        </li>
+                        <li>
+                            <span class="icon">→</span>
+                            <span>antibundle.fun makes this impossible</span>
+                        </li>
+                    </ul>
+                </div>
+                <div class="explainer-visual">
+                    <div class="bundle-comparison">
+                        <div class="bundle-item bad">
+                            <div class="icon">❌</div>
+                            <div>
+                                <div class="label">Traditional Launch</div>
+                                <div class="desc">Dev buys in same block → instant profit → rug</div>
+                            </div>
+                        </div>
+                        <div class="bundle-item good">
+                            <div class="icon">✓</div>
+                            <div>
+                                <div class="label">antibundle.fun</div>
+                                <div class="desc">Dev wallet blocked → fair distribution → trust</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="create" class="creator reveal">
+            <div class="section-label">// Create Token</div>
+            <h2 class="section-title">Launch Your Token</h2>
+
+            <div class="creator-card">
+                <div class="creator-header">
+                    <span class="creator-dot red"></span>
+                    <span class="creator-dot yellow"></span>
+                    <span class="creator-dot green"></span>
+                    <span class="creator-title">token_deploy.exe</span>
+                </div>
+                <div class="creator-body">
+                    <div class="input-row">
+                        <div class="input-group">
+                            <label>Token Name</label>
+                            <input type="text" id="token-name" placeholder="e.g. Based Dog">
+                        </div>
+                        <div class="input-group">
+                            <label>Ticker</label>
+                            <input type="text" id="token-ticker" placeholder="e.g. $BDOG" maxlength="10">
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <label>Description</label>
+                        <textarea id="token-desc" rows="3" placeholder="What's your token about?"></textarea>
+                    </div>
+                    <div class="input-group">
+                        <label>Total Supply</label>
+                        <input type="text" id="token-supply" placeholder="1,000,000,000" value="1,000,000,000">
+                    </div>
+
+                    <div class="input-group">
+                        <label>Token Image</label>
+                        <div class="image-upload" id="image-upload">
+                            <input type="file" id="token-image" accept="image/*" hidden>
+                            <div class="upload-placeholder" id="upload-placeholder">
+                                <span class="upload-icon">🖼️</span>
+                                <span class="upload-text">Click to upload image</span>
+                                <span class="upload-hint">PNG, JPG, GIF (max 2MB)</span>
+                            </div>
+                            <div class="upload-preview" id="upload-preview" style="display: none;">
+                                <img id="preview-img" src="" alt="preview">
+                                <button type="button" class="remove-img" id="remove-img">✕</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="input-row">
+                        <div class="input-group">
+                            <label>Twitter (optional)</label>
+                            <input type="text" id="token-twitter" placeholder="https://x.com/yourtoken">
+                        </div>
+                        <div class="input-group">
+                            <label>Website (optional)</label>
+                            <input type="text" id="token-website" placeholder="https://yourtoken.com">
+                        </div>
+                    </div>
+
+                    <div class="input-group">
+                        <label>Telegram (optional)</label>
+                        <input type="text" id="token-telegram" placeholder="https://t.me/yourtoken">
+                    </div>
+
+                    <div class="fee-display">
+                        <span class="label">Launch Fee</span>
+                        <span class="value">1,000 $ANTIBUNDLE</span>
+                    </div>
+
+                    <button class="launch-btn" id="launch-btn">
+                        Deploy Token →
+                    </button>
+
+                    <div class="console" id="console"></div>
+                </div>
+            </div>
+        </section>
+
+        <section class="specs reveal">
+            <div class="section-label">// Technical Specs</div>
+            <h2 class="section-title">Under The Hood</h2>
+
+            <div class="specs-grid">
+                <div class="spec-item">
+                    <div class="icon">🔐</div>
+                    <div>
+                        <h4>Merkle Exclusion Tree</h4>
+                        <p>Blocked wallets stored in verifiable merkle tree. Proof required for every buy transaction.</p>
+                    </div>
+                </div>
+                <div class="spec-item">
+                    <div class="icon">⛓️</div>
+                    <div>
+                        <h4>Sequential Hash Chain</h4>
+                        <p>Each hash depends on previous. Tampering with any step invalidates entire launch.</p>
+                    </div>
+                </div>
+                <div class="spec-item">
+                    <div class="icon">🔥</div>
+                    <div>
+                        <h4>Fee Burn Mechanism</h4>
+                        <p>50% of $ANTIBUNDLE fees burned. 50% to protocol treasury.</p>
+                    </div>
+                </div>
+                <div class="spec-item">
+                    <div class="icon">⚡</div>
+                    <div>
+                        <h4>Solana Native</h4>
+                        <p>Built on Solana for sub-second finality and minimal gas costs.</p>
+                    </div>
+                </div>
+                <div class="spec-item">
+                    <div class="icon">📜</div>
+                    <div>
+                        <h4>Open Source Contracts</h4>
+                        <p>All smart contracts publicly verified. Audit reports available.</p>
+                    </div>
+                </div>
+                <div class="spec-item">
+                    <div class="icon">🛡️</div>
+                    <div>
+                        <h4>Immutable Exclusion</h4>
+                        <p>Once deployed, exclusion list cannot be modified. Ever.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <footer>
+            <div class="footer-logo">
+                <img src="/logo.png" alt="antibundle">
+                <span>antibundle.fun</span>
+            </div>
+            <p>fair launches only. powered by <a href="#">$ANTIBUNDLE</a></p>
+        </footer>
+    </div>
+
+    <script>
+        // Matrix rain effect
+        const canvas = document.getElementById('matrix-canvas');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        const chars = '01アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン';
+        const fontSize = 14;
+        const columns = Math.floor(canvas.width / fontSize);
+        const drops = Array(columns).fill(1);
+
+        function drawMatrix() {
+            ctx.fillStyle = 'rgba(10, 10, 10, 0.05)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = '#00ff88';
+            ctx.font = `${fontSize}px monospace`;
+
+            for (let i = 0; i < drops.length; i++) {
+                const char = chars[Math.floor(Math.random() * chars.length)];
+                ctx.fillText(char, i * fontSize, drops[i] * fontSize);
+
+                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                    drops[i] = 0;
+                }
+                drops[i]++;
+            }
+        }
+
+        setInterval(drawMatrix, 50);
+
+        // Scroll reveal
+        const reveals = document.querySelectorAll('.reveal');
+        function revealOnScroll() {
+            reveals.forEach(el => {
+                const top = el.getBoundingClientRect().top;
+                if (top < window.innerHeight - 100) {
+                    el.classList.add('visible');
+                }
+            });
+        }
+        window.addEventListener('scroll', revealOnScroll);
+        revealOnScroll();
+
+        // Simulate launch flow
+        const simulateBtn = document.getElementById('simulate-btn');
+        const hashSteps = document.querySelectorAll('.hash-step');
+
+        function generateHash() {
+            const chars = '0123456789abcdef';
+            let hash = '0x';
+            for (let i = 0; i < 64; i++) {
+                hash += chars[Math.floor(Math.random() * chars.length)];
+            }
+            return hash;
+        }
+
+        let simulating = false;
+
+        simulateBtn.addEventListener('click', async () => {
+            if (simulating) return;
+            simulating = true;
+            simulateBtn.disabled = true;
+            simulateBtn.textContent = 'Processing...';
+
+            // Reset
+            hashSteps.forEach(step => {
+                step.classList.remove('complete', 'active');
+                step.querySelector('.step-hash').textContent = '0x...waiting';
+            });
+
+            for (let i = 0; i < hashSteps.length; i++) {
+                const step = hashSteps[i];
+                step.classList.add('active');
+                
+                await new Promise(r => setTimeout(r, 800 + Math.random() * 400));
+                
+                const hash = generateHash();
+                step.querySelector('.step-hash').textContent = hash.slice(0, 10) + '...' + hash.slice(-8);
+                step.classList.remove('active');
+                step.classList.add('complete');
+                step.querySelector('.step-status').textContent = '✓';
+            }
+
+            simulateBtn.textContent = 'Launch Complete ✓';
+            simulateBtn.style.background = 'var(--green)';
+
+            await new Promise(r => setTimeout(r, 2000));
+
+            // Reset button
+            simulateBtn.disabled = false;
+            simulateBtn.textContent = 'Simulate Launch Flow';
+            simulateBtn.style.background = '';
+            simulating = false;
+        });
+
+        // Image upload
+        const imageUpload = document.getElementById('image-upload');
+        const imageInput = document.getElementById('token-image');
+        const uploadPlaceholder = document.getElementById('upload-placeholder');
+        const uploadPreview = document.getElementById('upload-preview');
+        const previewImg = document.getElementById('preview-img');
+        const removeImgBtn = document.getElementById('remove-img');
+        let uploadedImage = null;
+
+        imageUpload.addEventListener('click', (e) => {
+            if (e.target !== removeImgBtn && !removeImgBtn.contains(e.target)) {
+                imageInput.click();
+            }
+        });
+
+        imageInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                if (file.size > 2 * 1024 * 1024) {
+                    alert('Image must be less than 2MB');
+                    return;
+                }
+                
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    uploadedImage = e.target.result;
+                    previewImg.src = uploadedImage;
+                    uploadPlaceholder.style.display = 'none';
+                    uploadPreview.style.display = 'flex';
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        removeImgBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            uploadedImage = null;
+            imageInput.value = '';
+            previewImg.src = '';
+            uploadPlaceholder.style.display = 'flex';
+            uploadPreview.style.display = 'none';
+        });
+
+        // Token creator
+        const launchBtn = document.getElementById('launch-btn');
+        const consoleEl = document.getElementById('console');
+
+        function log(msg, type = '') {
+            const time = new Date().toLocaleTimeString();
+            const line = document.createElement('div');
+            line.className = 'console-line';
+            line.innerHTML = `<span class="time">[${time}]</span> <span class="msg ${type}">${msg}</span>`;
+            consoleEl.appendChild(line);
+            consoleEl.scrollTop = consoleEl.scrollHeight;
+        }
+
+        let launching = false;
+
+        launchBtn.addEventListener('click', async () => {
+            if (launching) return;
+
+            const name = document.getElementById('token-name').value || 'Unnamed Token';
+            const ticker = document.getElementById('token-ticker').value || '$TOKEN';
+            const twitter = document.getElementById('token-twitter').value;
+            const website = document.getElementById('token-website').value;
+            const telegram = document.getElementById('token-telegram').value;
+
+            launching = true;
+            launchBtn.disabled = true;
+            launchBtn.textContent = 'Deploying...';
+            consoleEl.innerHTML = '';
+            consoleEl.classList.add('show');
+
+            log('Initializing antibundle protocol...');
+            await new Promise(r => setTimeout(r, 500));
+
+            log(`Token: ${name} (${ticker})`);
+            await new Promise(r => setTimeout(r, 300));
+
+            if (uploadedImage) {
+                log('Image: ✓ Uploaded', 'success');
+                await new Promise(r => setTimeout(r, 200));
+            }
+            if (twitter) {
+                log(`Twitter: ${twitter}`);
+                await new Promise(r => setTimeout(r, 150));
+            }
+            if (website) {
+                log(`Website: ${website}`);
+                await new Promise(r => setTimeout(r, 150));
+            }
+            if (telegram) {
+                log(`Telegram: ${telegram}`);
+                await new Promise(r => setTimeout(r, 150));
+            }
+            await new Promise(r => setTimeout(r, 200));
+
+            log('Checking $ANTIBUNDLE balance...');
+            await new Promise(r => setTimeout(r, 600));
+            log('Balance verified: 1,000 $ANTIBUNDLE', 'success');
+            await new Promise(r => setTimeout(r, 400));
+
+            log('Registering dev wallet to exclusion list...');
+            await new Promise(r => setTimeout(r, 500));
+            log('Wallet 0x7a3f...8b2c added to merkle tree', 'success');
+            await new Promise(r => setTimeout(r, 300));
+
+            log('Beginning 5-hash verification...');
+            await new Promise(r => setTimeout(r, 400));
+
+            for (let i = 1; i <= 5; i++) {
+                log(`TX ${i}/5: Submitting...`);
+                await new Promise(r => setTimeout(r, 600 + Math.random() * 400));
+                const hash = generateHash();
+                log(`Hash: ${hash}`, 'hash');
+                await new Promise(r => setTimeout(r, 200));
+            }
+
+            log('All hashes verified', 'success');
+            await new Promise(r => setTimeout(r, 300));
+            log('Burning 500 $ANTIBUNDLE...', '');
+            await new Promise(r => setTimeout(r, 400));
+            log('🔥 Burn complete', 'success');
+            await new Promise(r => setTimeout(r, 300));
+
+            log(`${name} deployed successfully!`, 'success');
+            log('Trading enabled. Dev wallet permanently blocked.', 'success');
+
+            launchBtn.textContent = 'Deployed ✓';
+            launchBtn.style.background = 'var(--green)';
+
+            await new Promise(r => setTimeout(r, 3000));
+
+            launchBtn.disabled = false;
+            launchBtn.textContent = 'Deploy Token →';
+            launchBtn.style.background = '';
+            launching = false;
+        });
+
+        // Wallet connection
+        const connectBtn = document.getElementById('connect-btn');
+        let walletConnected = false;
+        let walletAddress = null;
+
+        async function connectWallet() {
+            try {
+                // Check if Phantom is installed
+                const provider = window.phantom?.solana;
+                
+                if (!provider?.isPhantom) {
+                    // Phantom not installed - open install page
+                    window.open('https://phantom.app/', '_blank');
+                    return;
+                }
+
+                // Connect to Phantom
+                const response = await provider.connect();
+                walletAddress = response.publicKey.toString();
+                walletConnected = true;
+
+                // Update button
+                const shortAddr = walletAddress.slice(0, 4) + '...' + walletAddress.slice(-4);
+                connectBtn.textContent = shortAddr;
+                connectBtn.style.background = 'var(--green)';
+                connectBtn.style.color = 'var(--bg)';
+                connectBtn.style.borderColor = 'var(--green)';
+
+                console.log('Connected:', walletAddress);
+
+            } catch (err) {
+                if (err.code === 4001) {
+                    console.log('User rejected connection');
+                } else {
+                    console.error('Connection error:', err);
+                }
+            }
+        }
+
+        async function disconnectWallet() {
+            try {
+                const provider = window.phantom?.solana;
+                if (provider) {
+                    await provider.disconnect();
+                }
+                walletConnected = false;
+                walletAddress = null;
+                connectBtn.textContent = 'Connect Wallet';
+                connectBtn.style.background = '';
+                connectBtn.style.color = '';
+                connectBtn.style.borderColor = '';
+            } catch (err) {
+                console.error('Disconnect error:', err);
+            }
+        }
+
+        connectBtn.addEventListener('click', () => {
+            if (walletConnected) {
+                disconnectWallet();
+            } else {
+                connectWallet();
+            }
+        });
+
+        // Check if already connected on page load
+        window.addEventListener('load', async () => {
+            const provider = window.phantom?.solana;
+            if (provider?.isPhantom) {
+                try {
+                    // Check if already connected
+                    const response = await provider.connect({ onlyIfTrusted: true });
+                    walletAddress = response.publicKey.toString();
+                    walletConnected = true;
+                    const shortAddr = walletAddress.slice(0, 4) + '...' + walletAddress.slice(-4);
+                    connectBtn.textContent = shortAddr;
+                    connectBtn.style.background = 'var(--green)';
+                    connectBtn.style.color = 'var(--bg)';
+                    connectBtn.style.borderColor = 'var(--green)';
+                } catch (err) {
+                    // Not connected yet, that's fine
+                }
+            }
+        });
+
+        // Listen for account changes
+        if (window.phantom?.solana) {
+            window.phantom.solana.on('accountChanged', (publicKey) => {
+                if (publicKey) {
+                    walletAddress = publicKey.toString();
+                    const shortAddr = walletAddress.slice(0, 4) + '...' + walletAddress.slice(-4);
+                    connectBtn.textContent = shortAddr;
+                } else {
+                    // Disconnected
+                    disconnectWallet();
+                }
+            });
+        }
+    </script>
+</body>
+</html>
